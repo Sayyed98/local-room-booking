@@ -24,7 +24,7 @@ type Server struct {
 
 func New(cfg config.Config, rooms *service.RoomService, authManager *auth.Manager) *Server {
 	engine := gin.New()
-	engine.Use(gin.Logger(), gin.Recovery())
+	engine.Use(cors(), gin.Logger(), gin.Recovery())
 
 	server := &Server{engine: engine, config: cfg, rooms: rooms, auth: authManager}
 	server.registerRoutes()
@@ -56,6 +56,23 @@ func (s *Server) registerRoutes() {
 
 func (s *Server) Run() error {
 	return s.engine.Run(":" + s.config.Port)
+}
+
+func cors() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		origin := c.GetHeader("Origin")
+		if origin == "http://localhost:5173" || origin == "http://127.0.0.1:5173" {
+			c.Header("Access-Control-Allow-Origin", origin)
+			c.Header("Vary", "Origin")
+			c.Header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+			c.Header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+		}
+		if c.Request.Method == http.MethodOptions {
+			c.AbortWithStatus(http.StatusNoContent)
+			return
+		}
+		c.Next()
+	}
 }
 
 func (s *Server) authenticate() gin.HandlerFunc {
