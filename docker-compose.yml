@@ -41,5 +41,34 @@ services:
       postgres:
         condition: service_healthy
 
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  booking-service:
+    build:
+      context: ./services/booking-service
+    environment:
+      PORT: ${BOOKING_SERVICE_PORT:-8083}
+      DATABASE_URL: ${BOOKING_DATABASE_URL:-postgres://room_booking:room_booking_password@postgres:5432/room_booking?sslmode=disable}
+      REDIS_URL: redis://redis:6379/0
+      ROOM_SERVICE_URL: http://room-service:8082
+      JWT_SECRET: ${JWT_SECRET:-development-only-secret-change-me}
+    ports:
+      - "${BOOKING_SERVICE_PORT:-8083}:${BOOKING_SERVICE_PORT:-8083}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      room-service:
+        condition: service_started
+
 volumes:
   postgres_data:

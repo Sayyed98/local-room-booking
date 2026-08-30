@@ -1,6 +1,7 @@
 go 1.25
 
 use (
+	./services/booking-service
 	./services/room-service
 	./services/user-service
 )
